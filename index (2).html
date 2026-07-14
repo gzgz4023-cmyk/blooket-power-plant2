@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>블루킷 문제 발전소 ⚡</title>
+    <!-- 귀여운 번개모양 파비콘 (SVG Data URI) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5 L20 55 H45 L35 95 L80 45 H55 L65 5 Z' fill='%23FFD700' stroke='%231e293b' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (XLSX 생성 라이브러리) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- FontAwesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- 구글 폰트: 깔끔하고 가독성 좋은 프리미엄 고딕 & 영문 둥글이 조합 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f5f8ff; /* 산뜻한 파스텔 블루톤 */
+        }
+        .blooket-font {
+            font-family: 'Fredoka', 'Noto Sans KR', sans-serif;
+        }
+        /* 입체감 있는 모던 큐트 네오브루탈리즘 카드 스타일 */
+        .cute-card {
+            border: 3px solid #1e293b;
+            border-radius: 24px;
+            box-shadow: 6px 6px 0px #1e293b;
+            background-color: #ffffff;
+            transition: all 0.2s ease-in-out;
+        }
+        /* 귀여운 푸시 버튼 스타일 */
+        .btn-cute-push {
+            border: 3px solid #1e293b;
+            border-radius: 18px;
+            box-shadow: 4px 4px 0px #1e293b;
+            transition: all 0.1s ease-in-out;
+        }
+        .btn-cute-push:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #1e293b;
+        }
+        /* 동글통통한 입력창 */
+        .input-cute {
+            border: 3px solid #cbd5e1;
+            border-radius: 16px;
+            transition: all 0.2s ease-in-out;
+        }
+        .input-cute:focus {
+            border-color: #ff7ebb;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(255, 126, 187, 0.15);
+        }
+        /* AI 및 로딩 애니메이션 */
+        .loader {
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #ff7ebb;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 0.8s linear infinite;
+        }
+        .loader-white {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #ffffff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex flex-col">
+
+    <!-- 토스트 알림창 컨테이너 -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 커스텀 모달 (일반 알림 및 확인 대체) -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] border-4 border-slate-800 max-w-sm w-full p-6 shadow-[8px_8px_0_rgba(30,41,59,1)] transform transition-all duration-300 scale-95 opacity-0" id="modal-content">
+            <div class="text-center">
+                <div id="modal-icon" class="text-4xl mb-3">⚡</div>
+                <h3 id="modal-title" class="text-xl font-bold text-slate-800 blooket-font">안내</h3>
+                <p id="modal-body" class="text-sm text-slate-600 mt-2 leading-relaxed whitespace-pre-wrap"></p>
+            </div>
+            <div class="flex gap-2 mt-6" id="modal-buttons">
+                <!-- 버튼이 동적으로 렌더링됩니다 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 암호 입력 모달 (비밀번호: 4023) -->
+    <div id="password-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[28px] border-4 border-slate-800 max-w-sm w-full p-6 shadow-[8px_8px_0_rgba(30,41,59,1)] transform transition-all duration-300">
+            <div class="text-center">
+                <div class="text-4xl mb-3">🔑</div>
+                <h3 class="text-xl font-bold text-slate-800 blooket-font">보안 잠금 해제</h3>
+                <p class="text-xs text-slate-500 mt-1">발전소 서버 현황은 관리자 전용입니다.</p>
+                
+                <div class="mt-4">
+                    <input type="password" id="admin-password" class="w-full p-3 input-cute text-center font-bold text-lg tracking-widest" placeholder="비밀번호 4자리" maxlength="4">
+                </div>
+            </div>
+            <div class="flex gap-2 mt-5">
+                <button onclick="closePasswordModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-500 font-bold btn-cute-push text-xs">취소</button>
+                <button onclick="checkAdminPassword()" class="flex-1 py-2.5 bg-pink-500 text-white font-bold btn-cute-push text-xs">인증하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 상단 헤더 브랜딩 -->
+    <header class="max-w-5xl w-full mx-auto text-center mb-8 mt-4">
+        <div class="inline-flex items-center gap-2 bg-pink-100 text-pink-700 px-4 py-1.5 rounded-full text-xs font-bold mb-4 border-2 border-pink-200">
+            <i class="fa-solid fa-hard-drive"></i> 초고속 안전 로컬 저장 모드 활성
+        </div>
+        <h1 class="text-4xl md:text-5xl font-black blooket-font text-slate-800 mb-2 tracking-tight">
+            블루킷 문제 발전소 <span class="text-yellow-400">⚡</span>
+        </h1>
+        <p class="text-slate-500 font-medium text-sm md:text-base">
+            정답을 입력하면 AI가 초등 5~6학년 눈높이에 맞춰 기발하고 헷갈리는 오답을 무작위 전략으로 자동 완성합니다!
+        </p>
+        
+        <!-- 네비게이션 탭 -->
+        <nav class="flex justify-center gap-3 mt-6">
+            <button onclick="switchTab('user')" id="tab-user" class="px-6 py-2.5 rounded-full font-bold btn-cute-push bg-pink-400 text-white text-sm">
+                <i class="fa-solid fa-pen-fancy mr-1"></i> 문제 만들기
+            </button>
+            <button onclick="tryAccessAdmin()" id="tab-admin" class="px-6 py-2.5 rounded-full font-bold btn-cute-push bg-white text-slate-500 text-sm">
+                <i class="fa-solid fa-lock mr-1"></i> 발전소 서버 현황
+            </button>
+        </nav>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto flex-grow mb-12">
+        <!-- ========================================== -->
+        <!-- [1] 사용자 입력 화면 (USER VIEW) -->
+        <!-- ========================================== -->
+        <div id="view-user" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- 입력 폼 카드 (L: 7칸) -->
+            <div class="lg:col-span-7 cute-card p-6 md:p-8">
+                <h2 class="text-xl font-bold text-slate-800 mb-5 flex items-center gap-2 blooket-font">
+                    <span class="p-1.5 bg-pink-100 rounded-lg text-pink-500 text-sm"><i class="fa-solid fa-plus"></i></span>
+                    새로운 퀴즈 등록
+                </h2>
+                
+                <div class="space-y-4">
+                    <!-- 질문 입력 -->
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-500 mb-1.5 uppercase tracking-wider ml-1">질문 문항 (Question)</label>
+                        <textarea id="q-text" rows="2" class="w-full p-4 input-cute text-sm text-slate-800 placeholder-slate-400 bg-slate-50/50" placeholder="예: 대한민국의 영토 중 가장 동쪽에 있는 아름다운 섬은?"></textarea>
+                    </div>
+                    
+                    <!-- 정답 및 시간 설정 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-500 mb-1.5 uppercase tracking-wider ml-1">진짜 정답 (Correct Answer)</label>
+                            <input type="text" id="q-ans" class="w-full p-3 input-cute text-sm font-bold text-emerald-700 bg-emerald-50/50 placeholder-slate-400" placeholder="예: 독도">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-500 mb-1.5 uppercase tracking-wider ml-1">제한 시간 (Time Limit)</label>
+                            <select id="q-time" class="w-full p-3 input-cute text-sm bg-white font-bold text-slate-700">
+                                <option value="10">10 초</option>
+                                <option value="20" selected>20 초 (기본)</option>
+                                <option value="30">30 초</option>
+                                <option value="60">60 초</option>
+                                <option value="120">120 초</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 통합 단일 오답 생성 버튼 시스템 -->
+                    <button onclick="generateWrongAnswers()" id="btn-generate" class="w-full py-3.5 bg-gradient-to-r from-blue-400 to-indigo-500 hover:from-blue-500 hover:to-indigo-600 text-white font-extrabold text-sm btn-cute-push flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles animate-spin-slow"></i> 오답 자동 생성하기 ⚡
+                    </button>
+
+                    <!-- 동적 오답 피드백 3개 -->
+                    <div class="grid grid-cols-1 gap-3 pt-4 border-t-2 border-dashed border-slate-100">
+                        <div class="flex justify-between items-center ml-1">
+                            <label class="block text-xs font-extrabold text-slate-400 uppercase tracking-wider">
+                                발전기 제작 오답 (무작위 전략 적용됨)
+                            </label>
+                            <span class="text-[10px] text-pink-500 font-bold"><i class="fa-solid fa-dice"></i> 초등 5-6학년 맞춤형</span>
+                        </div>
+                        
+                        <!-- 오답 1 -->
+                        <div class="relative">
+                            <span id="badge-w1" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">오답 후보 A</span>
+                            <input type="text" id="w-1" class="w-full pl-36 pr-4 py-3 input-cute text-sm text-slate-700" placeholder="무작위 생성 대기 중">
+                        </div>
+                        
+                        <!-- 오답 2 -->
+                        <div class="relative">
+                            <span id="badge-w2" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">오답 후보 B</span>
+                            <input type="text" id="w-2" class="w-full pl-36 pr-4 py-3 input-cute text-sm text-slate-700" placeholder="무작위 생성 대기 중">
+                        </div>
+
+                        <!-- 오답 3 -->
+                        <div class="relative">
+                            <span id="badge-w3" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200">오답 후보 C</span>
+                            <input type="text" id="w-3" class="w-full pl-36 pr-4 py-3 input-cute text-sm text-slate-700" placeholder="무작위 생성 대기 중">
+                        </div>
+                    </div>
+
+                    <!-- 저장 단추 -->
+                    <button onclick="saveToLocal()" id="btn-save" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-extrabold py-4 rounded-2xl btn-cute-push text-lg shadow-lg flex justify-center items-center gap-2 mt-4">
+                        <i class="fa-solid fa-paper-plane"></i> 선생님께 전송하기 ⚡
+                    </button>
+                </div>
+            </div>
+
+            <!-- 시각화 프리뷰 및 설명 카드 (R: 5칸) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                <!-- Blooket 실제 카드 컴포넌트 프리뷰 -->
+                <div class="bg-indigo-900 text-white p-6 rounded-[32px] border-4 border-slate-800 shadow-[6px_6px_0_rgba(30,41,59,1)] relative overflow-hidden min-h-[340px] flex flex-col justify-between">
+                    <div class="absolute inset-0 bg-gradient-to-tr from-indigo-950 to-indigo-900 opacity-50"></div>
+                    
+                    <div class="flex justify-between items-center text-[10px] font-black tracking-widest text-indigo-300 z-10">
+                        <span>BLOOKET LIVE GAME CARD</span>
+                        <span id="pre-time" class="bg-indigo-800/80 px-2.5 py-1 rounded-full"><i class="fa-solid fa-clock text-amber-300"></i> 20s</span>
+                    </div>
+                    
+                    <div class="text-center py-6 z-10">
+                        <h3 id="pre-q" class="text-lg font-bold leading-relaxed break-keep">
+                            질문을 작성해 주시면 실시간 미리보기가 동작합니다!
+                        </h3>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-2.5 z-10">
+                        <div class="bg-rose-500 p-3 rounded-2xl text-xs font-bold border-b-4 border-rose-700 truncate" id="pre-a1">정답 대기</div>
+                        <div class="bg-sky-500 p-3 rounded-2xl text-xs font-bold border-b-4 border-sky-700 truncate" id="pre-a2">오답 1</div>
+                        <div class="bg-amber-500 p-3 rounded-2xl text-xs font-bold border-b-4 border-amber-700 truncate" id="pre-a3">오답 2</div>
+                        <div class="bg-emerald-500 p-3 rounded-2xl text-xs font-bold border-b-4 border-emerald-700 truncate" id="pre-a4">오답 3</div>
+                    </div>
+                </div>
+
+                <!-- 꿀팁 가이드 -->
+                <div class="bg-white p-6 rounded-3xl border-3 border-blue-100 shadow-sm space-y-3">
+                    <h4 class="font-extrabold text-blue-500 text-sm flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles"></i> 초등 5-6학년 오답 마법</h4>
+                    <ul class="text-xs text-slate-500 space-y-2.5 leading-relaxed">
+                        <li class="flex items-start gap-1.5">
+                            <span class="text-pink-400 mt-0.5"><i class="fa-solid fa-circle-check"></i></span>
+                            <span><b>정교한 무작위화:</b> 매번 똑같이 반복되는 뻔한 오답 대신, 정해진 4대 유형 중 무작위 3가지를 엄선하여 생성합니다.</span>
+                        </li>
+                        <li class="flex items-start gap-1.5">
+                            <span class="text-pink-400 mt-0.5"><i class="fa-solid fa-circle-check"></i></span>
+                            <span><b>수준 높은 디스트랙터:</b> 너무 유치하거나 정답이 뻔히 보이는 오답 대신, 학업적 성장을 자극하는 명쾌한 오개념들을 배합합니다.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- [2] 관리자 서버 제어 화면 (ADMIN VIEW) -->
+        <!-- ========================================== -->
+        <div id="view-admin" class="hidden">
+            <div class="cute-card p-6 md:p-8">
+                
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b-2 border-dashed border-slate-100 pb-5">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-2xl font-black blooket-font text-slate-800">
+                                <i class="fa-solid fa-hard-drive text-blue-500"></i> 전체 발전소 취합 현황
+                            </h2>
+                            <button onclick="lockAdmin()" class="px-2.5 py-1 text-[11px] font-bold text-rose-500 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition">
+                                <i class="fa-solid fa-lock"></i> 화면 잠금
+                            </button>
+                        </div>
+                        <p class="text-slate-400 text-xs mt-1">이 브라우저의 로컬 데이터베이스(localStorage)에 누적 보관된 전체 퀴즈 리스트입니다.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                        <button onclick="downloadExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl btn-cute-push text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-file-excel text-lg"></i> 블루킷 호환 엑셀 다운로드 (XLSX)
+                        </button>
+                        <button onclick="confirmClearAll()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border-2 border-rose-200 font-bold px-4 py-3 rounded-2xl text-xs flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i> 전체 데이터 클리어
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 수집 리스트 테이블 -->
+                <div class="overflow-x-auto rounded-2xl border-2 border-slate-100">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead class="bg-slate-50 text-slate-400 text-xs font-bold uppercase tracking-wider">
+                            <tr class="border-b border-slate-100">
+                                <th class="p-4 w-16 text-center">번호</th>
+                                <th class="p-4">질문 문항 (Question Text)</th>
+                                <th class="p-4 bg-emerald-50/50 text-emerald-800 font-bold">정답 (Answer 1)</th>
+                                <th class="p-4">오답들 (Answer 2 ~ 4)</th>
+                                <th class="p-4 w-24 text-center">제한시간</th>
+                                <th class="p-4 w-16 text-center">동작</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-list" class="divide-y divide-slate-100 text-slate-600 text-xs">
+                            <!-- JS를 통해 로컬에서 동적 추가 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 데이터가 없을 때 메시지 -->
+                <div id="empty-msg" class="text-center py-24 text-slate-300">
+                    <i class="fa-solid fa-box-open text-5xl mb-3"></i>
+                    <p class="text-sm font-bold">아직 로컬에 저장된 문제가 없습니다!</p>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-8 border-t border-slate-800 text-xs mt-auto">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+            <div class="space-y-1">
+                <p class="font-bold text-slate-300 blooket-font text-sm">블루킷 문제 발전소 ⚡</p>
+                <p class="text-slate-500">브라우저 로컬 저장 방식 연동으로 오프라인 및 독립 실행 안전 지원</p>
+            </div>
+            <div class="text-slate-500">
+                <p>데이터 보호 모드: 로컬 브라우저 암호 보호 가동 중</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 자바스크립트 비즈니스 로직 -->
+    <script>
+        // 전역 상태값 관리
+        window.apiKey = ""; // Runtime 환경 자동 주입용
+        let allQuestions = [];
+        let isAdminUnlocked = false; // 관리자 페이지 잠금 상태 변수
+
+        // [최초 로딩 실행]
+        window.onload = function() {
+            loadLocalData();
+            document.getElementById('admin-password').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    checkAdminPassword();
+                }
+            });
+        };
+
+        // [로컬 저장소 데이터 로드]
+        function loadLocalData() {
+            try {
+                const stored = localStorage.getItem('blooket_local_questions');
+                if (stored) {
+                    allQuestions = JSON.parse(stored);
+                } else {
+                    allQuestions = [];
+                }
+            } catch (err) {
+                console.error("Localstorage load error:", err);
+                allQuestions = [];
+            }
+            renderAdminList();
+        }
+
+        // [로컬 데이터 세이브]
+        function saveLocalDataToStorage() {
+            try {
+                localStorage.setItem('blooket_local_questions', JSON.stringify(allQuestions));
+            } catch (err) {
+                console.error("Localstorage save error:", err);
+                showToast("브라우저 저장공간 용량이 초과되었거나 오류가 발생했습니다.", "error");
+            }
+        }
+
+        // [관리자 리스트 렌더링]
+        function renderAdminList() {
+            const listBody = document.getElementById('admin-list');
+            const emptyMsg = document.getElementById('empty-msg');
+            listBody.innerHTML = "";
+
+            if (allQuestions.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            allQuestions.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 transition border-b border-slate-100";
+                tr.innerHTML = `
+                    <td class="p-4 text-center font-bold text-slate-300">${index + 1}</td>
+                    <td class="p-4 font-bold text-slate-700 max-w-xs break-all">${escapeHtml(item.q)}</td>
+                    <td class="p-4 bg-emerald-50/30 text-emerald-700 font-extrabold">${escapeHtml(item.a1)}</td>
+                    <td class="p-4 text-slate-500">${escapeHtml(item.a2)} <span class="text-slate-300">|</span> ${escapeHtml(item.a3 || '-')} <span class="text-slate-300">|</span> ${escapeHtml(item.a4 || '-')}</td>
+                    <td class="p-4 text-center font-bold text-blue-500">${item.time}s</td>
+                    <td class="p-4 text-center">
+                        <button onclick="window.confirmDeleteItem(${index})" class="text-rose-400 hover:text-rose-600 p-1.5 transition" title="삭제">
+                            <i class="fa-solid fa-circle-xmark text-lg"></i>
+                        </button>
+                    </td>
+                `;
+                listBody.appendChild(tr);
+            });
+        }
+
+        // HTML 문자 방어용
+        function escapeHtml(str) {
+            if (!str) return "";
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // [비밀번호 보안 검증 로직 (암호: 4023)]
+        window.tryAccessAdmin = () => {
+            if (isAdminUnlocked) {
+                switchTab('admin');
+            } else {
+                openPasswordModal();
+            }
+        };
+
+        window.openPasswordModal = () => {
+            const modal = document.getElementById('password-modal');
+            modal.classList.remove('hidden');
+            document.getElementById('admin-password').value = "";
+            document.getElementById('admin-password').focus();
+        };
+
+        window.closePasswordModal = () => {
+            document.getElementById('password-modal').classList.add('hidden');
+        };
+
+        window.checkAdminPassword = () => {
+            const passwordInput = document.getElementById('admin-password').value;
+            if (passwordInput === "4023") {
+                isAdminUnlocked = true;
+                closePasswordModal();
+                switchTab('admin');
+                showToast("보안 모드가 해제되었습니다. 관리자 현황을 표시합니다.", "success");
+                
+                // 탭 버튼 스타일 락 해제 효과 반영
+                const btnAdmin = document.getElementById('tab-admin');
+                btnAdmin.innerHTML = `<i class="fa-solid fa-folder-tree mr-1"></i> 발전소 서버 현황`;
+            } else {
+                showToast("비밀번호가 올바르지 않습니다! 🥺", "error");
+                document.getElementById('admin-password').value = "";
+                document.getElementById('admin-password').focus();
+            }
+        };
+
+        window.lockAdmin = () => {
+            isAdminUnlocked = false;
+            switchTab('user');
+            const btnAdmin = document.getElementById('tab-admin');
+            btnAdmin.innerHTML = `<i class="fa-solid fa-lock mr-1"></i> 발전소 서버 현황`;
+            showToast("관리자 현황 탭이 다시 안전하게 잠겼습니다.", "info");
+        };
+
+        // [탭 전환 제어]
+        window.switchTab = (view) => {
+            document.getElementById('view-user').classList.toggle('hidden', view !== 'user');
+            document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
+            
+            const btnUser = document.getElementById('tab-user');
+            const btnAdmin = document.getElementById('tab-admin');
+            
+            if (view === 'user') {
+                btnUser.className = "px-6 py-2.5 rounded-full font-bold btn-cute-push bg-pink-400 text-white text-sm";
+                btnAdmin.className = "px-6 py-2.5 rounded-full font-bold btn-cute-push bg-white text-slate-500 text-sm";
+            } else {
+                btnUser.className = "px-6 py-2.5 rounded-full font-bold btn-cute-push bg-white text-slate-500 text-sm";
+                btnAdmin.className = "px-6 py-2.5 rounded-full font-bold btn-cute-push bg-blue-500 text-white text-sm";
+            }
+        };
+
+        // [실시간 프리뷰 엔진]
+        const syncInputs = ['q-text', 'q-ans', 'q-time', 'w-1', 'w-2', 'w-3'];
+        syncInputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                document.getElementById('pre-q').innerText = document.getElementById('q-text').value.trim() || "질문을 입력하면 여기에 나타나요!";
+                document.getElementById('pre-a1').innerText = document.getElementById('q-ans').value.trim() || "정답 대기";
+                document.getElementById('pre-a2').innerText = document.getElementById('w-1').value.trim() || "오답 1";
+                document.getElementById('pre-a3').innerText = document.getElementById('w-2').value.trim() || "오답 2";
+                document.getElementById('pre-a4').innerText = document.getElementById('w-3').value.trim() || "오답 3";
+                document.getElementById('pre-time').innerHTML = `<i class="fa-solid fa-clock text-amber-300"></i> ${document.getElementById('q-time').value}s`;
+            });
+        });
+
+        // [배열 셔플 헬퍼]
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[array[j]]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // [로컬 오답 생성 전용 알고리즘 - 문맥 맞춤형 지능화 개선 (초등 5-6학년 지능형 규칙 적용)]
+        function runLocalGeneration(question, answer, selectedCategories) {
+            const isNumeric = !isNaN(answer) || answer.includes('/') || (answer.match(/[0-9]/g) && answer.match(/[0-9]/g).length > answer.length / 2);
+            
+            const results = [];
+
+            selectedCategories.forEach(cat => {
+                let generatedVal = "";
+                if (isNumeric) {
+                    let num = parseFloat(answer);
+                    switch (cat.id) {
+                        case 'misconception': // 헷갈리는 오개념
+                            if (answer.includes('/')) {
+                                // 분수 뒤집기(역수)
+                                const parts = answer.split('/');
+                                const top = parseInt(parts[0]);
+                                const bottom = parseInt(parts[1]);
+                                generatedVal = (!isNaN(top) && !isNaN(bottom)) ? `${bottom}/${top}` : "2/3";
+                            } else {
+                                generatedVal = isNaN(num) ? "10" : (num + (Math.random() > 0.5 ? 2 : -2)).toString();
+                            }
+                            break;
+                        case 'typo': // 교묘한 오타
+                            if (answer.includes('/')) {
+                                generatedVal = answer.replace('/', '.');
+                            } else {
+                                // 자릿수 조작 또는 . 추가
+                                generatedVal = isNaN(num) ? "3.11" : (num * 10).toString();
+                            }
+                            break;
+                        case 'wordplay': // 언어유희
+                            generatedVal = answer + "의 기적";
+                            break;
+                        case 'funny': // 재밌는 오답
+                            generatedVal = "9999";
+                            break;
+                    }
+                } else {
+                    // 문자형 정답 가공
+                    switch (cat.id) {
+                        case 'misconception': // 헷갈리는 오개념
+                            if (answer.includes('서울')) generatedVal = '부산광역시';
+                            else if (answer.includes('독도')) generatedVal = '울릉도';
+                            else if (answer.includes('경복궁')) generatedVal = '덕수궁';
+                            else if (answer.length >= 3) generatedVal = answer.substring(0, answer.length - 1) + "랜드";
+                            else generatedVal = answer + "라이벌";
+                            break;
+                        case 'typo': // 교묘한 오타
+                            if (answer.length >= 2) {
+                                const lastChar = answer.charAt(answer.length - 1);
+                                generatedVal = answer.substring(0, answer.length - 1) + (lastChar === '도' ? '도오' : lastChar === '나' ? '냐' : '궁' ? '공' : '시');
+                            } else {
+                                generatedVal = answer + "스";
+                            }
+                            break;
+                        case 'wordplay': // 언어유희
+                            if (answer.includes('바나나')) generatedVal = '바나나말고멜론';
+                            else if (answer.includes('독도')) generatedVal = '돌도나도';
+                            else generatedVal = answer + "말고수박";
+                            break;
+                        case 'funny': // 재밌는 오답
+                            const funPool = ["와이파이차단기", "선생님의보너스", "지나가는길고양이", "급식소이모님", "사실비밀이야"];
+                            generatedVal = funPool[Math.floor(Math.random() * funPool.length)];
+                            break;
+                    }
+                }
+
+                // 중복 방지 방어 코드
+                if (generatedVal === answer) {
+                    generatedVal += "2";
+                }
+                results.push(generatedVal);
+            });
+
+            document.getElementById('w-1').value = results[0];
+            document.getElementById('w-2').value = results[1];
+            document.getElementById('w-3').value = results[2];
+
+            updateBadge('badge-w1', selectedCategories[0].name, selectedCategories[0].color);
+            updateBadge('badge-w2', selectedCategories[1].name, selectedCategories[1].color);
+            updateBadge('badge-w3', selectedCategories[2].name, selectedCategories[2].color);
+
+            document.getElementById('w-1').dispatchEvent(new Event('input'));
+            showToast("로컬 엔진으로 5-6학년 맞춤 무작위 오답 생성 완료!", "success");
+        }
+
+        // [통합 오답 자동 생성 제어 핸들러]
+        window.generateWrongAnswers = async () => {
+            const question = document.getElementById('q-text').value.trim();
+            const answer = document.getElementById('q-ans').value.trim();
+
+            if (!question || !answer) {
+                showCustomAlert("질문과 정답을 먼저 작성해 주세요! 💡");
+                return;
+            }
+
+            const btn = document.getElementById('btn-generate');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<div class="loader-white"></div> 오답 가공 중...`;
+            btn.disabled = true;
+
+            // 초등 5-6학년 대상의 4가지 고품질 오답 후보 풀 정의
+            const categoryPool = [
+                { id: 'misconception', name: '헷갈리는 오개념', color: 'rose', desc: '해당 질문 분야에서 초등학교 5~6학년 학생들이 진짜 정답으로 혼동하기 아주 쉬운 상식적/역사적/과학적 유사 개념' },
+                { id: 'typo', name: '교묘한 오타', color: 'indigo', desc: '얼핏 보면 글자 형태가 동일하여 시각적 착시를 유도하는 아주 자연스러운 타이포/오타 유도 단어' },
+                { id: 'wordplay', name: '언어유희 말장난', color: 'amber', desc: '초등학교 5~6학년 아이들이 유치하지 않게 즐길 수 있는 재치 넘치고 무해한 말장난 및 아재개그형 언어 변형' },
+                { id: 'funny', name: '재밌는 오답', color: 'sky', desc: '정답은 전혀 아니지만 질문의 문맥을 유쾌하게 비튼 엉뚱하고 기발해서 흥미를 유발하는 유머러스한 보기' }
+            ];
+
+            // 4개 중 무작위 3개 선출
+            const selectedCategories = shuffleArray([...categoryPool]).slice(0, 3);
+
+            // API 키가 아예 지정되지 않았다면 대기 없이 즉각 로컬 가공 엔진 구동
+            if (!window.apiKey) {
+                runLocalGeneration(question, answer, selectedCategories);
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                return;
+            }
+
+            try {
+                const isNumeric = !isNaN(answer) || answer.includes('/') || (answer.match(/[0-9]/g) && answer.match(/[0-9]/g).length > answer.length / 2);
+                
+                let prompt = "";
+                if (isNumeric) {
+                    prompt = `정답은 수치형태의 "${answer}"입니다. 질문: "${question}"
+                    초등학교 5~6학년 학생들의 수학적 오개념과 감각을 저격하기 위해, 아래 지정된 3개 무작위 오답 유형으로 똑똑하고 그럴싸한 오답 3가지를 가공해 주세요.
+                    
+                    [지정된 오답 유형 및 조건]
+                    1. w1: "${selectedCategories[0].name}" - ${selectedCategories[0].desc}
+                    2. w2: "${selectedCategories[1].name}" - ${selectedCategories[1].desc}
+                    3. w3: "${selectedCategories[2].name}" - ${selectedCategories[2].desc}
+                    
+                    반드시 아래 형식의 순수 JSON 포맷으로만 답변하세요:
+                    {
+                      "w1": {"text": "오답값", "type": "${selectedCategories[0].name}"},
+                      "w2": {"text": "오답값", "type": "${selectedCategories[1].name}"},
+                      "w3": {"text": "오답값", "type": "${selectedCategories[2].name}"}
+                    }`;
+                } else {
+                    prompt = `정답은 "${answer}"(텍스트)입니다. 질문: "${question}"
+                    초등학교 5~6학년 학생들(사춘기에 접어들어 너무 유치한 아기같은 장난은 시시해하지만, 재치 있는 말장난이나 교묘한 오타, 개념 낚시에는 흥미를 느끼는 나이)에 완벽하게 부합하도록 아래 지정된 3가지 무작위 오답 유형에 맞는 지능적 오답을 생성하세요.
+                    
+                    [지정된 오답 유형 및 조건]
+                    1. w1: "${selectedCategories[0].name}" - ${selectedCategories[0].desc}
+                    2. w2: "${selectedCategories[1].name}" - ${selectedCategories[1].desc}
+                    3. w3: "${selectedCategories[2].name}" - ${selectedCategories[2].desc}
+                    
+                    마크다운 기호 없이 순수 오브젝트 형태의 JSON 문자열로만 대답하세요:
+                    {
+                      "w1": {"text": "오답단어", "type": "${selectedCategories[0].name}"},
+                      "w2": {"text": "오답단어", "type": "${selectedCategories[1].name}"},
+                      "w3": {"text": "오답단어", "type": "${selectedCategories[2].name}"}
+                    }`;
+                }
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${window.apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            maxOutputTokens: 250
+                        }
+                    })
+                });
+
+                if (!response.ok) throw new Error("API Response Error");
+
+                const result = await response.json();
+                const text = result.candidates[0].content.parts[0].text;
+                const jsonStr = text.replace(/```json|```/g, "").trim();
+                const data = JSON.parse(jsonStr);
+
+                // 오답 및 동적 배지 업데이트
+                document.getElementById('w-1').value = data.w1.text;
+                document.getElementById('w-2').value = data.w2.text;
+                document.getElementById('w-3').value = data.w3.text;
+
+                updateBadge('badge-w1', data.w1.type, selectedCategories[0].color);
+                updateBadge('badge-w2', data.w2.type, selectedCategories[1].color);
+                updateBadge('badge-w3', data.w3.type, selectedCategories[2].color);
+                
+                document.getElementById('w-1').dispatchEvent(new Event('input'));
+                showToast("초등 고학년 취향저격 무작위 AI 오답 가동 완료!", "success");
+            } catch (err) {
+                console.warn("AI Generation failed/delayed, fallback to local:", err);
+                // AI 통신 불가 또는 에러 시 로컬 초고속 엔진으로 복구 가동
+                runLocalGeneration(question, answer, selectedCategories);
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        };
+
+        // 배지 스타일/텍스트 동적 업데이트 함수
+        function updateBadge(id, text, color) {
+            const badge = document.getElementById(id);
+            badge.innerText = text;
+            badge.className = `absolute left-3.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-${color}-600 bg-${color}-50 px-2.5 py-0.5 rounded-full border border-${color}-200`;
+        }
+
+        // [데이터 로컬 저장소에 전송 및 병합]
+        window.saveToLocal = () => {
+            const btnSave = document.getElementById('btn-save');
+            const originalHtml = btnSave.innerHTML;
+
+            const data = {
+                q: document.getElementById('q-text').value.trim(),
+                a1: document.getElementById('q-ans').value.trim(),
+                a2: document.getElementById('w-1').value.trim(),
+                a3: document.getElementById('w-2').value.trim(),
+                a4: document.getElementById('w-3').value.trim(),
+                time: document.getElementById('q-time').value,
+                createdAt: Date.now()
+            };
+
+            if (!data.q || !data.a1 || !data.a2) {
+                showCustomAlert("최소한 질문과 정답, 그리고 오답 1개 이상은 채워야 저장이 가능합니다! 🌸");
+                return;
+            }
+
+            // 저장 상태 피드백 노출
+            btnSave.innerHTML = `<div class="loader-white"></div> 전송하는 중...`;
+            btnSave.disabled = true;
+
+            setTimeout(() => {
+                try {
+                    // 데이터 삽입
+                    allQuestions.unshift(data);
+                    
+                    // 로컬스토리지 저장
+                    saveLocalDataToStorage();
+                    
+                    // 테이블 뷰 갱신
+                    renderAdminList();
+
+                    showToast("선생님 보관함으로 전송 및 저장이 완료되었습니다!", "success");
+                    
+                    // 입력폼 초기화
+                    syncInputs.forEach(id => {
+                        if (id !== 'q-time') document.getElementById(id).value = "";
+                    });
+                    
+                    // 배지 기본 레이아웃 원복
+                    updateBadge('badge-w1', '오답 후보 A', 'rose');
+                    updateBadge('badge-w2', '오답 후보 B', 'amber');
+                    updateBadge('badge-w3', '오답 후보 C', 'sky');
+
+                    document.getElementById('q-text').dispatchEvent(new Event('input'));
+                } catch (e) {
+                    console.error(e);
+                    showToast("전송 실패!", "error");
+                } finally {
+                    btnSave.innerHTML = originalHtml;
+                    btnSave.disabled = false;
+                }
+            }, 100); // 로컬 저장은 극상의 반응속도로 처리
+        };
+
+        // [개별 문제 삭제]
+        window.confirmDeleteItem = (index) => {
+            showCustomConfirm("선택하신 문제를 삭제 처리할까요?", () => {
+                try {
+                    allQuestions.splice(index, 1);
+                    saveLocalDataToStorage();
+                    renderAdminList();
+                    showToast("문제가 정상적으로 삭제되었습니다.", "success");
+                } catch (err) {
+                    showToast("삭제 실패!", "error");
+                }
+            });
+        };
+
+        // [전체 데이터 청소]
+        window.confirmClearAll = () => {
+            showCustomConfirm("취합된 모든 데이터를 일괄 삭제하시겠습니까?\n(XLSX 저장 여부를 꼭 확인하세요!)", () => {
+                try {
+                    allQuestions = [];
+                    saveLocalDataToStorage();
+                    renderAdminList();
+                    showToast("서버가 완벽하게 비워졌습니다.", "success");
+                } catch (err) {
+                    showToast("초기화 처리 중 에러 발생", "error");
+                }
+            });
+        };
+
+        // [블루킷 호환 엑셀 파일 다운로드]
+        window.downloadExcel = () => {
+            if (allQuestions.length === 0) {
+                showCustomAlert("변환할 취합 데이터가 존재하지 않습니다!");
+                return;
+            }
+
+            // 블루킷 스프레드시트 공식 가이드 템플릿의 칼럼 형태 완벽 대응
+            const sheetRows = [
+                ["Blooket\nImport Template", "", "", "", "", "", "", ""],
+                [
+                    "Question #", 
+                    "Question Text", 
+                    "Answer 1", 
+                    "Answer 2", 
+                    "Answer 3\n(Optional)", 
+                    "Answer 4\n(Optional)", 
+                    "Time Limit (sec)\n(Max: 300 seconds)", 
+                    "Correct Answer(s)\n(Only include Answer #)"
+                ]
+            ];
+
+            // 데이터 바인딩 (Answer 1에 진짜 정답 매핑 후 블루킷 인게임 'Shuffle Answers' 적용 유도)
+            allQuestions.forEach((item, index) => {
+                sheetRows.push([
+                    index + 1,
+                    item.q,
+                    item.a1,
+                    item.a2,
+                    item.a3 || "",
+                    item.a4 || "",
+                    item.time,
+                    "1" // Answer 1 이 정답 넘버
+                ]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+            const wb = XLSX.utils.book_new();
+
+            // 가로 컬럼 폭 설정
+            ws['!cols'] = [
+                { wch: 12 }, // Question #
+                { wch: 45 }, // Question Text
+                { wch: 20 }, // Answer 1
+                { wch: 20 }, // Answer 2
+                { wch: 20 }, // Answer 3
+                { wch: 20 }, // Answer 4
+                { wch: 15 }, // Time Limit
+                { wch: 15 }  // Correct Answer(s)
+            ];
+
+            XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+            const fileDate = new Date().toISOString().slice(0,10);
+            XLSX.writeFile(wb, `Blooket_Import_Plant_${fileDate}.xlsx`);
+            showToast("블루킷 호환 엑셀 다운로드를 성공했습니다!", "success");
+        };
+
+        // ==========================================
+        // UI 커스텀 대화창 컴포넌트 (Iframe Guardrail 완벽 우회)
+        // ==========================================
+        const modal = document.getElementById('custom-modal');
+        const modalContent = document.getElementById('modal-content');
+
+        window.closeModal = () => {
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        function openModal() {
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 50);
+        }
+
+        window.showCustomAlert = (message) => {
+            document.getElementById('modal-icon').innerText = "💡";
+            document.getElementById('modal-title').innerText = "발전소 안내";
+            document.getElementById('modal-body').innerText = message;
+            
+            const btnContainer = document.getElementById('modal-buttons');
+            btnContainer.innerHTML = `
+                <button onclick="window.closeModal()" class="w-full py-2.5 bg-slate-800 text-white font-bold btn-cute-push text-xs">확인</button>
+            `;
+            openModal();
+        };
+
+        window.showCustomConfirm = (message, onConfirm) => {
+            document.getElementById('modal-icon').innerText = "⚠️";
+            document.getElementById('modal-title').innerText = "확인이 필요해요!";
+            document.getElementById('modal-body').innerText = message;
+
+            window.modalConfirmCallback = () => {
+                window.closeModal();
+                onConfirm();
+            };
+
+            const btnContainer = document.getElementById('modal-buttons');
+            btnContainer.innerHTML = `
+                <button onclick="window.closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-500 font-bold btn-cute-push text-xs">취소</button>
+                <button onclick="window.modalConfirmCallback()" class="flex-1 py-2.5 bg-rose-500 text-white font-bold btn-cute-push text-xs">진행하기</button>
+            `;
+            openModal();
+        };
+
+        // 커스텀 우클릭 피드백 토스트 알림창
+        window.showToast = (message, type = "info") => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bg = "bg-slate-800 text-white";
+            let icon = "fa-info-circle";
+            
+            if (type === "success") {
+                bg = "bg-emerald-500 text-white border-2 border-emerald-600";
+                icon = "fa-circle-check";
+            } else if (type === "error") {
+                bg = "bg-rose-500 text-white border-2 border-rose-600";
+                icon = "fa-circle-exclamation";
+            }
+
+            toast.className = `${bg} flex items-center gap-2 px-4 py-3 rounded-2xl shadow-lg text-xs font-bold transition-all duration-300 transform translate-y-3 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-3', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+    </script>
+</body>
+</html>
